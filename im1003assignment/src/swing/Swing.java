@@ -39,13 +39,13 @@ public final class Swing
 	private final int boxwidth=cellwidth+cellspacing;
 	private final Dimension boxsize=new Dimension(boxwidth,boxwidth);
 	private final Dimension cellsize=new Dimension(cellwidth,cellwidth);
-	private final JFrame win=new JFrame();
+	private final JFrame win=new JFrame("Hop & Grab");
 	private final JPanel game=new JPanel();
 	private final JPanel board=new JPanel();
 	private final JPanel control=new JPanel();
-	private final ButtonGroup inputmeeple=new ButtonGroup();
-	private final JRadioButton inputplayer1=new JRadioButton("Player 1");
-	private final JRadioButton inputplayer2=new JRadioButton("Player 2");
+	//private final ButtonGroup inputmeeple=new ButtonGroup();
+	//private final JRadioButton inputplayer1=new JRadioButton("Player 1");
+	//private final JRadioButton inputplayer2=new JRadioButton("Player 2");
 	private final JCheckBox inputjump=new JCheckBox("Allow jump");
 	private final JTextField inputn=new JTextField(7);
 	private final JTextPane status=newtextdisplay();
@@ -55,9 +55,10 @@ public final class Swing
 	private final JComponent player1,player2;
 	private JPanel[][] cells;
 	private int n=6;
-	private int p,q;
+	private int p1,q1,p2,q2;
 	private int p1pts=0, p2pts=0;
 	private boolean isPlayer1Turn = true;
+	private int movesLeft;
 	
 	public Swing()
 	{
@@ -82,20 +83,17 @@ public final class Swing
 			GridBagConstraints gbc2=new GridBagConstraints();
 			gbc2.gridx=1;
 			gbc2.gridy=1;
+			control.add(new JLabel("P1: ❌ | P2: ⭕ "));
 			// Input meeple type //
-			control.add(inputplayer1,gbc2);
-			gbc2.gridx++;
-			control.add(inputplayer2,gbc2);
-			gbc2.gridx++;
-			inputmeeple.add(inputplayer1);
-			inputmeeple.add(inputplayer2);
-			DefaultListener inputmeepleaction=new DefaultListener()
-			{
-				public void actionPerformed(ActionEvent e) { updatemeeple(); }
-			};
-			inputplayer1.addActionListener(inputmeepleaction);
-			inputplayer2.addActionListener(inputmeepleaction);
-			inputplayer1.setSelected(true);
+			//control.add(inputplayer1,gbc2);
+			//gbc2.gridx++;
+			//control.add(inputplayer2,gbc2);
+			//gbc2.gridx++;
+			//inputmeeple.add(inputplayer1);
+			//inputmeeple.add(inputplayer2);
+			//inputplayer1.addActionListener(inputmeepleaction);
+			//inputplayer2.addActionListener(inputmeepleaction);
+			//inputplayer1.setSelected(true);
 			// Space //
 			control.add(new JLabel("   "),gbc2);
 			gbc2.gridx++;
@@ -155,7 +153,8 @@ public final class Swing
 		meeple1.add(player1);
 		meeple2.add(player2);
 		
-		updatemeeple();
+		//setupKeyboardDispatcher();
+		
 		// Init //
 		init();
 		// Remove focus on click outside the board and control //
@@ -171,8 +170,8 @@ public final class Swing
 						{
 							Component component=(Component)src;
 							boolean clickboard=board.isAncestorOf(component);
-							boolean clickcontrol=control.isAncestorOf(component);
-							print(dbg,"clicked on "+(clickboard?"board":clickcontrol?"control":"something else"));
+							//boolean clickcontrol=control.isAncestorOf(component);
+							//print(dbg,"clicked on "+(clickboard?"board":clickcontrol?"control":"something else"));
 							if( clickboard || control.isAncestorOf(component) ) return;
 							game.requestFocus();
 						}
@@ -193,7 +192,7 @@ public final class Swing
 					boolean shift=0<(mod&KeyEvent.SHIFT_DOWN_MASK);
 					boolean alt=0<(mod&KeyEvent.ALT_DOWN_MASK);
 					String key=(ctrl?"ctrl ":"")+(shift?"shift ":"")+(alt?"alt ":"")+code;
-					print(dbg,"pressed "+key);
+					//print(dbg,"pressed "+key);
 					if( e.getID()==KeyEvent.KEY_PRESSED )
 					{
 						// Control keys //
@@ -217,7 +216,7 @@ public final class Swing
 							if( dx!=0 || dy!=0 )
 							{
 								move(dx,dy);
-								print(status,"<div style='text-align: left;'>Moved by ("+dx+","+dy+")</div>");
+								//print(status,"<div style='text-align: left;'>Moved by ("+dx+","+dy+")</div>");
 								return true;
 							}
 						}
@@ -247,7 +246,15 @@ public final class Swing
 			inputn.setText("" + n);
 			return;	
 		}
+		
+		//Initial game state
+		p1pts = 0; 
+		p2pts = 0;
+		isPlayer1Turn = true;
+		print(status,"<div style='text-align: center;'><b>Player 1's turn!</b><br>Press an arrow key or click a cell to <i>move</i>!</div>");
+		movesLeft = 1;
 		Random rand = new Random();
+		
 		// Make board //
 		cells=new JPanel[n][n];
 		board.removeAll();
@@ -278,9 +285,9 @@ public final class Swing
 			//Add random integers from 1 to 5//
 			if (cells[a][s]!=cells[0][0] && cells[a][s]!=cells[n-1][n-1]){
 				int val = rand.nextInt(5) + 1; // Generates 1 to 5
-	            JLabel label = new JLabel("" + val);
-	            label.setFont(new Font("Arial", Font.BOLD, 20));
-	            cell.add(label);
+	            JLabel num = new JLabel("" + val);
+	            num.setFont(new Font("Arial", Font.BOLD, 20));
+	            cell.add(num);
 			}
 			
 			// Make mouse listener for board cell //
@@ -292,9 +299,9 @@ public final class Swing
 					{
 						if( e.getButton()==1 )
 						{	// left-button
-							if( inputjump.isSelected()==false ) return;
+							if(inputjump.isSelected()==false ) return;
 							jump(x,y);
-							print(status,"<div style='text-align: right;'>Moved to ("+x+","+y+")</div>");
+							//print(status,"<div style='text-align: right;'>Moved to ("+x+","+y+")</div>");
 							game.requestFocus();	// to remove focus from form elements
 						}
 					}
@@ -309,15 +316,16 @@ public final class Swing
 		
 		// Start the game //
 		//Player 1's meeple position //
-		cells[0][0].add(meeple1);
+		p1=0; q1=0;
+		cells[p1][q1].add(meeple1);
 		//Player 2's meeple position //
-		cells[n-1][n-1].add(meeple2);
+		p2=n-1; q2=n-1;
+		cells[p2][q2].add(meeple2);
 		
-		isPlayer1Turn = true;
-		print(status,"<div style='text-align: center;'><b>Player 1's turn!</b><br>Press an arrow key or click a cell to <i>move</i>!</div>");
+		updateUI();
 		game.requestFocus();	// to remove focus from form elements
 		// Do time-consuming computation //
-		new SwingWorker<Void,String>()
+		/*new SwingWorker<Void,String>()
 		{
 			public Void doInBackground()
 			{
@@ -334,19 +342,36 @@ public final class Swing
 				int cont=JOptionPane.showConfirmDialog(win,"Pick one!","Continue?",JOptionPane.YES_NO_OPTION);
 				if( cont==JOptionPane.NO_OPTION ) win.dispose();
 			}
-		}.execute();
+		}.execute();*/
 	}
 	private void jump(int x,int y)
 	{
-		p=x; q=y;
-		//Check value in cell
-		Component[] components = cells[p][q].getComponents();
+		//Check position of current player
+		int currentX = isPlayer1Turn ? p1 : p2;
+		int currentY = isPlayer1Turn ? q1 :q2;
 		
+		//Calculate distance between player and selected cell
+		int distX = Math.abs(x-currentX);
+		int distY = Math.abs(y-currentY);
+		boolean validColumn = (distX == 0 && distY > 0 && distY <= 2);
+	    boolean validRow = (distY == 0 && distX > 0 && distX <= 2);
+
+	    if (!validColumn && !validRow) {
+	        print(dbg, "Invalid move! Max 2 steps in a straight line.");
+	        return; 
+	    }
+		print(dbg, "");
+		
+		//Cannot land on other player's spot//
+		if (isPlayer1Turn && x == p2 && y == q2) return;
+		if (!isPlayer1Turn && x == p1 && y == q1) return;
+		
+		//Grab points from cell//
+		Component[] components = cells[x][y].getComponents();
 		for (Component c : components) {
 	        if (c instanceof JLabel) {
-	            JLabel label = (JLabel) c;
 	            try {
-	                int value = Integer.parseInt(label.getText());
+	                int value = Integer.parseInt(((JLabel) c).getText());
 	                
 	                // 2. Add to the current player's score
 	                if (isPlayer1Turn) {
@@ -357,45 +382,76 @@ public final class Swing
 	            } catch (NumberFormatException e) {}
 	        }
 		}
-		cells[p][q].removeAll();
+		cells[x][y].removeAll();
 
 		if (isPlayer1Turn) {
-        	cells[p][q].add(meeple1);
+			p1 = x; q1 = y;
+        	cells[p1][q1].add(meeple1);
         } else {
-        	cells[p][q].add(meeple2);
+        	p2 = x; q2 =y;
+        	cells[p2][q2].add(meeple2);
         }
-		board.revalidate();	// redoes the layout of (board)
-		board.repaint();	// redraws the contents of (board)
+		
+		//Switch Turns//
+		movesLeft--;
+		if (movesLeft <= 0) {
+			isPlayer1Turn = !isPlayer1Turn;
+			movesLeft = 2;
+		}
+		
+		updateUI();
+		
+		//board.revalidate();	// redoes the layout of (board)
+		//board.repaint();	// redraws the contents of (board)
 	}
 	private void move(int dx,int dy)
 	{
 		if (isPlayer1Turn) {
-			jump((p+dx+n)%n,(q+dy+n)%n);
+			jump((p1+dx+n)%n,(q1+dy+n)%n);
 		}
 		else {
-			jump((p+dx+n)%n,(q+dy+n)%n);
+			jump((p2+dx+n)%n,(q2+dy+n)%n);
 		}
 	}
-	private void updatemeeple()
-	{
-	    meeple1.removeAll();
-	    meeple2.removeAll();
-
-	    meeple1.add(player1);
-	    meeple2.add(player2);
-
-	    meeple1.revalidate();
-	    meeple1.repaint();
-	    meeple2.revalidate();
-	    meeple2.repaint();
+	
+	private void updateUI() {
+	    String turnInfo = isPlayer1Turn ? "Player 1 (❌)" : "Player 2 (⭕)";
+	    String html = "<html><center><table width='100%'>" +
+	                  "<tr><td align='center'><b>P1 (❌):</b> " + p1pts + "</td>" +
+	                  "<td align='center'><b>P2 (⭕):</b> " + p2pts + "</td></tr>" +
+	                  "</table><br><font color='blue'>Turn: " + turnInfo + "</font> | Moves: " + movesLeft +
+	                  "</center></html>";
 	    
-	    String current = isPlayer1Turn ? "Player 1 (❌)" + p1pts: "Player 2 (⭕)";
-	    print(status, "<div style='text-align: center;'>Current Turn: <b>" + current + "</b></div>");
-
-		//if( inputplayer1.isSelected() ) meeple1.add(player1);
-		//if( inputplayer2.isSelected() ) meeple2.add(player2);
-		//print(status,"<div style='text-align: center;'>Updated meeple!</div>");
+	    print(status, html);
+	    board.revalidate();
+	    board.repaint();
 	}
+	
+	/*private void setupKeyboardDispatcher() {
+		KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
+			if (e.getID() == KeyEvent.KEY_PRESSED) {
+				int code = e.getKeyCode();
+				
+				// Enter key starts new game
+				if (code == 10 && control.isAncestorOf(e.getComponent())) { 
+					init(); 
+					return true; 
+				}
+				
+				int dx = 0, dy = 0;
+				switch (code) {
+					case 37: dy = -1; break; // Left
+					case 38: dx = -1; break; // Up
+					case 39: dy = 1;  break; // Right
+					case 40: dx = 1;  break; // Down
+					default: return false;
+				}
+				move(dx, dy);
+				return true;
+			}
+			return false;
+		});
+	}*/
 	
 	public static void main(String[] args)
 	{

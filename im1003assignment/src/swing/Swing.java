@@ -44,17 +44,21 @@ public final class Swing
 	private final JPanel board=new JPanel();
 	private final JPanel control=new JPanel();
 	private final ButtonGroup inputmeeple=new ButtonGroup();
-	private final JRadioButton inputheart=new JRadioButton("Heart");
-	private final JRadioButton inputteddy=new JRadioButton("Teddy");
+	private final JRadioButton inputplayer1=new JRadioButton("Player 1");
+	private final JRadioButton inputplayer2=new JRadioButton("Player 2");
 	private final JCheckBox inputjump=new JCheckBox("Allow jump");
 	private final JTextField inputn=new JTextField(7);
 	private final JTextPane status=newtextdisplay();
 	private final JTextPane dbg=newtextdisplay();
-	private final JPanel meeple=new JPanel();
-	private final JComponent heart,teddy;
+	private final JPanel meeple1=new JPanel();
+	private final JPanel meeple2=new JPanel();
+	private final JComponent player1,player2;
 	private JPanel[][] cells;
 	private int n=6;
 	private int p,q;
+	private int p1pts=0, p2pts=0;
+	private boolean isPlayer1Turn = true;
+	
 	public Swing()
 	{
 		// Make window //
@@ -79,19 +83,19 @@ public final class Swing
 			gbc2.gridx=1;
 			gbc2.gridy=1;
 			// Input meeple type //
-			control.add(inputheart,gbc2);
+			control.add(inputplayer1,gbc2);
 			gbc2.gridx++;
-			control.add(inputteddy,gbc2);
+			control.add(inputplayer2,gbc2);
 			gbc2.gridx++;
-			inputmeeple.add(inputheart);
-			inputmeeple.add(inputteddy);
+			inputmeeple.add(inputplayer1);
+			inputmeeple.add(inputplayer2);
 			DefaultListener inputmeepleaction=new DefaultListener()
 			{
 				public void actionPerformed(ActionEvent e) { updatemeeple(); }
 			};
-			inputheart.addActionListener(inputmeepleaction);
-			inputteddy.addActionListener(inputmeepleaction);
-			inputheart.setSelected(true);
+			inputplayer1.addActionListener(inputmeepleaction);
+			inputplayer2.addActionListener(inputmeepleaction);
+			inputplayer1.setSelected(true);
 			// Space //
 			control.add(new JLabel("   "),gbc2);
 			gbc2.gridx++;
@@ -136,25 +140,21 @@ public final class Swing
 		// Display window //
 		win.pack();	// packs the contents of (win)
 		win.setVisible(true);
-		// Get heart //
-		heart=new JLabel("<html><div style='font-size: 42; color: #f0f;'>❤</div></html>");
-		heart.setBorder(BorderFactory.createEmptyBorder(-7,-1,0,-1));	// to crop
-		// Get teddy //
-		BufferedImage teddyimg=null;
-		try { teddyimg=ImageIO.read(new File("src/test/img/teddy.png")); } catch(IOException e) { };
-		if( teddyimg!=null )
-		{
-			teddy=new JLabel(new ImageIcon(teddyimg.getScaledInstance(42,42,Image.SCALE_SMOOTH)));
-		}
-		else
-		{
-			teddy=new JLabel("🧸",SwingConstants.CENTER);
-			teddy.setFont(new Font("Segoe UI Emoji",Font.PLAIN,35));
-			teddy.setBorder(BorderFactory.createEmptyBorder(7,0,0,0));	// to deal with the broken font
-			teddy.setForeground(new Color(0,204,0));
-		}
+		// Get cross - Player 1 //
+		player1=new JLabel("<html><div style='font-size: 42; color: #f0f;'>❌</div></html>");
+		player1.setBorder(BorderFactory.createEmptyBorder(-7,-1,0,-1));	// to crop
+		
+		// Get circle - Player 2 //
+		player2=new JLabel("<html><div style='font-size: 42; color: #f0f;'>⭕</div></html>");
+		player2.setBorder(BorderFactory.createEmptyBorder(-7,-1,0,-1));	// to crop
+		
 		// Make meeple //
-		meeple.setBackground(null);
+		meeple1.setBackground(null);
+		meeple2.setBackground(null);
+		
+		meeple1.add(player1);
+		meeple2.add(player2);
+		
 		updatemeeple();
 		// Init //
 		init();
@@ -230,7 +230,24 @@ public final class Swing
 	private void init()
 	{
 		// Get board size //
-		try { n=Integer.parseInt(inputn.getText()); } catch(NumberFormatException e) { }
+		try { 
+			int inputVal=Integer.parseInt(inputn.getText()); 
+			//Check that n>=4 and even
+			if (inputVal>=4 && inputVal%2==0) { n = inputVal; }
+			else {
+				//Set input as previous valid input
+				inputn.setText("" + n);
+				//Error message
+				print(status, "<div style='color: red; text-align: center;'>" + 
+				"Invalid size! Must be an <b>even number ≥ 4</b>.</div>");
+				return;
+			}
+		} 
+		catch(NumberFormatException e) {
+			inputn.setText("" + n);
+			return;	
+		}
+		Random rand = new Random();
 		// Make board //
 		cells=new JPanel[n][n];
 		board.removeAll();
@@ -256,7 +273,16 @@ public final class Swing
 			gbc.gridx=s;
 			gbc.gridy=a;
 			board.add(box,gbc);
-			box.setBackground( a%2==s%2 ? Color.blue : Color.orange );
+			box.setBackground( a%2==s%2 ? Color.white : Color.black );
+			
+			//Add random integers from 1 to 5//
+			if (cells[a][s]!=cells[0][0] && cells[a][s]!=cells[n-1][n-1]){
+				int val = rand.nextInt(5) + 1; // Generates 1 to 5
+	            JLabel label = new JLabel("" + val);
+	            label.setFont(new Font("Arial", Font.BOLD, 20));
+	            cell.add(label);
+			}
+			
 			// Make mouse listener for board cell //
 			final int x=a,y=s;	// needed because we cannot use (a),(s) inside the new DefaultListener
 			box.addMouseListener(
@@ -280,9 +306,15 @@ public final class Swing
 		status.setPreferredSize(new Dimension(boardwidth,statusheight));
 		// Resize dbg //
 		dbg.setPreferredSize(new Dimension(boardwidth,dbgheight));
+		
 		// Start the game //
-		jump(n/2,n/2);
-		print(status,"<div style='text-align: center;'><b>Ready!</b><br>Press an arrow key or click a cell to <i>move</i>!</div>");
+		//Player 1's meeple position //
+		cells[0][0].add(meeple1);
+		//Player 2's meeple position //
+		cells[n-1][n-1].add(meeple2);
+		
+		isPlayer1Turn = true;
+		print(status,"<div style='text-align: center;'><b>Player 1's turn!</b><br>Press an arrow key or click a cell to <i>move</i>!</div>");
 		game.requestFocus();	// to remove focus from form elements
 		// Do time-consuming computation //
 		new SwingWorker<Void,String>()
@@ -306,25 +338,65 @@ public final class Swing
 	}
 	private void jump(int x,int y)
 	{
-		p=x;
-		q=y;
-		cells[p][q].add(meeple);	// also removes (meeple) from its previous parent component if any
+		p=x; q=y;
+		//Check value in cell
+		Component[] components = cells[p][q].getComponents();
+		
+		for (Component c : components) {
+	        if (c instanceof JLabel) {
+	            JLabel label = (JLabel) c;
+	            try {
+	                int value = Integer.parseInt(label.getText());
+	                
+	                // 2. Add to the current player's score
+	                if (isPlayer1Turn) {
+	                    p1pts += value;
+	                } else {
+	                    p2pts += value;
+	                }
+	            } catch (NumberFormatException e) {}
+	        }
+		}
+		cells[p][q].removeAll();
+
+		if (isPlayer1Turn) {
+        	cells[p][q].add(meeple1);
+        } else {
+        	cells[p][q].add(meeple2);
+        }
 		board.revalidate();	// redoes the layout of (board)
 		board.repaint();	// redraws the contents of (board)
 	}
 	private void move(int dx,int dy)
 	{
-		jump((p+dx+n)%n,(q+dy+n)%n);
+		if (isPlayer1Turn) {
+			jump((p+dx+n)%n,(q+dy+n)%n);
+		}
+		else {
+			jump((p+dx+n)%n,(q+dy+n)%n);
+		}
 	}
 	private void updatemeeple()
 	{
-		meeple.removeAll();
-		if( inputheart.isSelected() ) meeple.add(heart);
-		if( inputteddy.isSelected() ) meeple.add(teddy);
-		meeple.revalidate();	// redoes the layout of (meeple)
-		meeple.repaint();		// redraws the contents of (meeple)
-		print(status,"<div style='text-align: center;'>Updated meeple!</div>");
+	    meeple1.removeAll();
+	    meeple2.removeAll();
+
+	    meeple1.add(player1);
+	    meeple2.add(player2);
+
+	    meeple1.revalidate();
+	    meeple1.repaint();
+	    meeple2.revalidate();
+	    meeple2.repaint();
+	    
+	    String current = isPlayer1Turn ? "Player 1 (❌)" + p1pts: "Player 2 (⭕)";
+	    print(status, "<div style='text-align: center;'>Current Turn: <b>" + current + "</b></div>");
+
+		//if( inputplayer1.isSelected() ) meeple1.add(player1);
+		//if( inputplayer2.isSelected() ) meeple2.add(player2);
+		//print(status,"<div style='text-align: center;'>Updated meeple!</div>");
 	}
+	
 	public static void main(String[] args)
 	{
 		SwingUtilities.invokeLater( new Runnable() { public void run() { new Swing(); } } );

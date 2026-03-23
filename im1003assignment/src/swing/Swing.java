@@ -57,6 +57,7 @@ public final class Swing
 	private int n=6;
 	private int p1,q1,p2,q2;
 	private int p1pts=0, p2pts=0;
+	private int ptsonboard=0;
 	private boolean isPlayer1Turn = true;
 	private int movesLeft;
 	
@@ -288,6 +289,7 @@ public final class Swing
 	            JLabel num = new JLabel("" + val);
 	            num.setFont(new Font("Arial", Font.BOLD, 20));
 	            cell.add(num);
+	            ptsonboard++;
 			}
 			
 			// Make mouse listener for board cell //
@@ -332,6 +334,7 @@ public final class Swing
 				try { Thread.sleep(14000); } catch(InterruptedException e) { }
 				return null;
 			}
+			
 			public void done()
 			{
 				JDialog dialog=new JDialog(win,true);
@@ -346,16 +349,17 @@ public final class Swing
 	}
 	private void jump(int x,int y)
 	{
-		//Check position of current player
+		//Check position of current player//
 		int currentX = isPlayer1Turn ? p1 : p2;
 		int currentY = isPlayer1Turn ? q1 :q2;
 		
-		//Calculate distance between player and selected cell
+		//Calculate distance between player and selected cell//
 		int distX = Math.abs(x-currentX);
 		int distY = Math.abs(y-currentY);
 		boolean validColumn = (distX == 0 && distY > 0 && distY <= 2);
 	    boolean validRow = (distY == 0 && distX > 0 && distX <= 2);
-
+	    
+	    //Display error message if step taken more than 2 cells away//
 	    if (!validColumn && !validRow) {
 	        print(dbg, "Invalid move! Max 2 steps in a straight line.");
 	        return; 
@@ -376,8 +380,10 @@ public final class Swing
 	                // 2. Add to the current player's score
 	                if (isPlayer1Turn) {
 	                    p1pts += value;
+	                    ptsonboard--;
 	                } else {
 	                    p2pts += value;
+	                    ptsonboard--;
 	                }
 	            } catch (NumberFormatException e) {}
 	        }
@@ -400,7 +406,7 @@ public final class Swing
 		}
 		
 		updateUI();
-		
+		endGame();
 		//board.revalidate();	// redoes the layout of (board)
 		//board.repaint();	// redraws the contents of (board)
 	}
@@ -426,6 +432,36 @@ public final class Swing
 	    board.revalidate();
 	    board.repaint();
 	}
+	
+	private void endGame()
+	{
+		if (ptsonboard==0)
+		{
+			String message;
+		    if (p1pts > p2pts) {
+		    	message = "Game Over! Player 1 (❌) Wins with " + p1pts + " points!";
+		    } 
+		    else if (p2pts > p1pts) {
+		    	message = "Game Over! Player 2 (⭕) Wins with " + p2pts + " points!";
+		    } 
+		    else {
+		    	message = "Game Over! It's a Tie! (" + p1pts + " each)";
+		    }
+		    
+		    //Display prompt//
+		    int cont= JOptionPane.showConfirmDialog(win, message + 
+		    		"\nWould you like to play again?", "Game Over", JOptionPane.YES_NO_OPTION);
+		    
+		    //Restart game//
+		    if (cont == JOptionPane.YES_OPTION) {
+		        init();
+		    }
+		    else { 
+		    	win.dispose();
+		    }
+		}
+	}
+	
 	
 	/*private void setupKeyboardDispatcher() {
 		KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
